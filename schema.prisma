@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./finance.db"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String?  @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Account {
+  id             String        @id @default(cuid())
+  name           String
+  type           AccountType
+  institution    String?
+  openingBalance Int           @default(0)
+  currency       String        @default("USD")
+  status         AccountStatus @default(OPEN)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  transactions Transaction[]
+}
+
+model Category {
+  id       String  @id @default(cuid())
+  name     String
+  parentId String?
+  isIncome Boolean @default(false)
+
+  parent       Category?     @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children     Category[]    @relation("CategoryHierarchy")
+  transactions Transaction[]
+}
+
+model Payee {
+  id             String @id @default(cuid())
+  name           String
+  normalizedName String
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  accountId   String
+  date        DateTime
+  payeeId     String?
+  memo        String?
+  amountCents Int
+  categoryId  String?
+  cleared     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  account  Account   @relation(fields: [accountId], references: [id])
+  payee    Payee?    @relation(fields: [payeeId], references: [id])
+  category Category? @relation(fields: [categoryId], references: [id])
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  CASH
+  INVESTMENT
+  LOAN
+}
+
+enum AccountStatus {
+  OPEN
+  CLOSED
+}
